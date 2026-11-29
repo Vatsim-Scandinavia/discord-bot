@@ -1,5 +1,5 @@
 """
-Resolve a Discord member's VATSIM CID (issue #223).
+Resolve a Discord member's VATSIM CID.
 
 The CID used to come only from the member's nickname (``Handler.get_cid``).
 The VATSIM Core API can also map a Discord user ID to a CID, for members who
