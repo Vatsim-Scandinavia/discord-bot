@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.9.0](https://github.com/Vatsim-Scandinavia/discord-bot/compare/v2.8.0...v2.9.0) (2026-12-08)
+
+
+### Features
+
+* **userid:** lookup CID from discord userid ([#244](https://github.com/Vatsim-Scandinavia/discord-bot/issues/244)) ([637bb71](https://github.com/Vatsim-Scandinavia/discord-bot/commit/637bb7118730b2503762470d8010e7b3de4874ce))
+
 ## [2.8.0](https://github.com/Vatsim-Scandinavia/discord-bot/compare/v2.7.1...v2.8.0) (2026-11-16)
 
 
