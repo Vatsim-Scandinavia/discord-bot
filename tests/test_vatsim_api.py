@@ -101,12 +101,6 @@ def test_failures_are_unknown(failure: RawResponse | Exception) -> None:
     assert lookup(make_api(FakeSend(failure))).status is LookupStatus.UNKNOWN
 
 
-def test_cid_is_read_from_id_when_user_id_echoes_discord_id() -> None:
-    send = FakeSend(RawResponse(200, {'id': str(API_CID), 'user_id': str(DISCORD_ID)}))
-
-    assert lookup(make_api(send)).cid == API_CID
-
-
 @pytest.mark.parametrize('bad_cid', [0, 1, 799999])
 def test_cid_below_minimum_is_unknown(bad_cid: int) -> None:
     send = FakeSend(RawResponse(200, {'id': str(DISCORD_ID), 'user_id': str(bad_cid)}))

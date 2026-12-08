@@ -133,7 +133,7 @@ class VatsimApi:
                 return UNKNOWN
 
             if response.status != HTTPStatus.TOO_MANY_REQUESTS:
-                return _interpret(response, discord_id, log)
+                return _interpret(response, log)
 
             delay = _retry_after_seconds(response.retry_after, self._clock())
             log.warning('Core API rate limited', retry_after=delay, attempt=attempt)
@@ -207,7 +207,7 @@ class VatsimApi:
             )
 
 
-def _interpret(response: RawResponse, discord_id: int, log: Any) -> Lookup:
+def _interpret(response: RawResponse, log: Any) -> Lookup:
     if response.status == HTTPStatus.NOT_FOUND:
         return NOT_LINKED
 
@@ -216,31 +216,26 @@ def _interpret(response: RawResponse, discord_id: int, log: Any) -> Lookup:
         return UNKNOWN
 
     try:
-        return Lookup(LookupStatus.LINKED, _cid_from_body(response.data, discord_id))
+        return Lookup(LookupStatus.LINKED, _cid_from_body(response.data))
     except (KeyError, TypeError, ValueError):
         log.warning('Core API returned an unexpected body', body=response.data)
         return UNKNOWN
 
 
-def _cid_from_body(data: Any, discord_id: int) -> int:
+def _cid_from_body(data: Any) -> int:
     """
-    Pick the CID out of a ``{"id": str, "user_id": str}`` response.
+    Read the CID from https://vatsim.dev/api/core-api/members-api-get-vatsim-id/
 
-    The docs do not say which field holds the CID. ``user_id`` is the likely
-    one (a foreign key to the VATSIM user, with ``id`` the Discord ID), so it
-    is tried first. A field only counts if it is a plausible CID: at least
-    ``MIN_VATSIM_CID`` and not the Discord ID we asked about.
+    ``user_id`` is the VATSIM CID; ``id`` echoes the Discord ID we asked about.
 
     Raises:
-        KeyError, TypeError, ValueError: The body holds no plausible CID.
+        KeyError, TypeError, ValueError: The body holds no valid CID.
 
     """
-    for field in ('user_id', 'id'):
-        candidate = int(data[field])
-        if candidate >= MIN_VATSIM_CID and candidate != discord_id:
-            return candidate
-
-    raise ValueError('No field holds a valid CID')
+    cid = int(data['user_id'])
+    if cid < MIN_VATSIM_CID:
+        raise ValueError('user_id is not a valid CID')
+    return cid
 
 
 def _retry_after_seconds(value: str | None, now: float) -> float:
