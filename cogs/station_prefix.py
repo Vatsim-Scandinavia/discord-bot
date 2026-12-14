@@ -1,7 +1,6 @@
 import asyncio
 import contextlib
 import datetime
-import enum
 import re
 from asyncio import Task
 from collections.abc import Coroutine
@@ -26,8 +25,10 @@ VATSIM_DATA = '/v3/vatsim-data.json'
 
 _POSITION_LOGON_NORMALIZER = re.compile('_+')
 
-StationType = enum.Enum('OnlineStation', ['CONTROLLER', 'PILOT'])
-OnlineStations = dict[int, tuple[str, StationType]]
+SUPERVISOR_RATINGS = {'SUP', 'ADM'}
+"""Short names of the VATSIM supervisor and administrator ratings"""
+
+OnlineStations = dict[int, str]
 """A dictionary mapping VATSIM stations CIDs to their callsign"""
 
 
@@ -143,15 +144,31 @@ class StationPrefixCog(commands.Cog):
                     raise VATSIMDataFetchException(response)
                 data = await response.json()
             stations: OnlineStations = {}
+            supervisors: dict[int, tuple[str, str]] = {}
+            supervisor_ratings = {
+                rating.get('id'): rating.get('short')
+                for rating in data.get('ratings', [])
+                if rating.get('short') in SUPERVISOR_RATINGS
+            }
             for controller in data.get('controllers', []):
+                cid = int(controller.get('cid'))
+                callsign = controller.get('callsign')
+                rating = supervisor_ratings.get(controller.get('rating'))
                 if controller.get('facility') != 0:
-                    cid = int(controller.get('cid'))
-                    callsign = controller.get('callsign')
-                    stations[cid] = (callsign, StationType.CONTROLLER)
-            for pilot in data.get('pilots', []):
-                cid = int(pilot.get('cid'))
-                callsign = pilot.get('callsign')
-                stations[cid] = (callsign, StationType.PILOT)
+                    stations[cid] = callsign
+                elif rating:
+                    supervisors[cid] = (rating, callsign)
+            if config.STATION_PREFIX_SHOW_PILOTS:
+                for pilot in data.get('pilots', []):
+                    stations[int(pilot.get('cid'))] = pilot.get('callsign')
+            for cid, (rating, callsign) in supervisors.items():
+                # Supervisors can also be online as a pilot or controller: show both
+                station = stations.get(cid)
+                stations[cid] = (
+                    f'{rating} {self._callsign_separator} {station}'
+                    if station
+                    else callsign
+                )
             return stations
         except VATSIMDataFetchException:
             raise
@@ -179,18 +196,6 @@ class StationPrefixCog(commands.Cog):
             await self._update_voice_channel_members()
         except Exception:
             logger.exception('Failed to update cache', last_update=self._last_update)
-
-    async def _get_callsign_by_cid(self, cid: int) -> str | None:
-        """Get the stations callsign if they're online, None otherwise"""
-        entry = self._online_stations.get(cid)
-        if entry is not None:
-            callsign, station_type = entry
-            if (
-                station_type == StationType.CONTROLLER
-                or config.STATION_PREFIX_SHOW_PILOTS
-            ):
-                return callsign
-        return None
 
     async def _restore_nickname(self, member: discord.Member, reason: str) -> None:
         """Restore the original nickname of a member"""
@@ -284,7 +289,7 @@ class StationPrefixCog(commands.Cog):
                 log.warning("Couldn't extract CID or name from member's nickname")
                 return
 
-            callsign = await self._get_callsign_by_cid(cid)
+            callsign = self._online_stations.get(cid)
             if modified_member and not callsign:
                 # Modified members without callsigns should be restored
                 await self._restore_nickname(member, reason='Station not online')
@@ -429,9 +434,5 @@ def _create_task(*coroutines: Coroutine[Any, Any, None]):
 def _ellipsify(needle: str, max_length: int) -> str:
     """Shorten needle to fit within max_length characters"""
     if len(needle) > max_length:
-        shortened = needle[: max_length - 1]
-        # Remove trailing space if present
-        if shortened[-1].isspace():
-            shortened = shortened[:-1]
-        return shortened + '…'
+        return needle[: max_length - 1].rstrip() + '…'
     return needle
