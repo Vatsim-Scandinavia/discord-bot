@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.10.0](https://github.com/Vatsim-Scandinavia/discord-bot/compare/v2.9.0...v2.10.0) (2026-12-16)
+
+
+### Features
+
+* **station prefix:** show supervisors and administrators ([#247](https://github.com/Vatsim-Scandinavia/discord-bot/issues/247)) ([d64055c](https://github.com/Vatsim-Scandinavia/discord-bot/commit/d64055c6e8f2f55f631f6cb6aa457f5cb67df177))
+
 ## [2.9.0](https://github.com/Vatsim-Scandinavia/discord-bot/compare/v2.8.0...v2.9.0) (2026-12-08)
 
 
