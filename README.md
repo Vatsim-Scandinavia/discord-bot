@@ -22,7 +22,7 @@ Open sourced for contributions. Read the license before you copy any of the code
 
 **Server upkeep**
 
-- Prefixes the nickname of a member in a voice channel with their online VATSIM station, and restores the original nickname when they go offline.
+- Prefixes the nickname of a member in a voice channel with their online VATSIM station, and restores the original nickname when they go offline. Supervisors and administrators who are also flying or controlling get both, for example `SUP | SAS123 | Name - CID`.
 - Posts and updates the rules, welcome, roles, and notification messages from Markdown files in `messages/`.
 - Answers common questions about ATC applications, visiting, and waiting times when it detects them in chat.
 - Provides METAR lookups and a few small admin commands.
